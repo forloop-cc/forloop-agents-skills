@@ -50,7 +50,8 @@ Use me when the user says any of:
 Do **not** use me when:
 
 - The user pays ForLoop for a core service (Scheduler, Notify, Search, Media,
-  Realtime). That is core-service consumption; use `core-service-discovery`.
+  Realtime, AI Agent/`aiagent`). That is core-service consumption; use
+  `core-service-discovery` and, for AI Agent, `aiagent-planning`.
 - The user wants end users to pay by Stripe, checkout, subscription, or pricing
   page. Use `stripe-planning`.
 - The app sells a virtual product to end users for FLC (buyer USER wallet → app

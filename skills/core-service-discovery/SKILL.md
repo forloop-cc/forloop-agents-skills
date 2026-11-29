@@ -10,13 +10,14 @@ metadata:
 
 ## What I do
 
-While planning an app, I find ForLoop core services that already provide a capability the app needs (scheduling, notifications, payments, and so on), then turn the chosen service into an integration brief the development agent can build against.
+While planning an app, I find ForLoop core services that already provide a capability the app needs (scheduling, notifications, payments, AI Agent, and so on), then turn the chosen service into an integration brief the development agent can build against.
 
 ## When to use me
 
 Use me while planning an app, when a requirement implies a capability a core service may provide. Examples:
 
 - "Send the user an email when the job finishes" → notifications
+- "Add an AI assistant that can look up orders" → AI Agent (`aiagent`)
 - "Run this every Monday at 09:00" → scheduling
 - "Charge the customer once the order ships" → payments
 - "Users upload photos/documents; app A stores them and app B reads what the user shares" → Storage (user-owned files)
@@ -69,7 +70,7 @@ Do not paraphrase scopes or tools, and do not add a capability the listing does 
 **Translate `authMode` before proposing:**
 
 - `none` — no user/app assertion; not valid for user-owned Storage.
-- `app` — app-subject only (Scheduler/Notify/Media, standing app grants).
+- `app` — app-subject only (Scheduler/Notify/Media/AI Agent, standing app grants).
 - `user` — delegated user assertion; required for user-owned Storage interactive access.
 
 For Storage, also record: owner (`user:<id>` vs app), subject type (`user`/`app`),

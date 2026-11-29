@@ -87,6 +87,13 @@ Storage or user-owned files, stop and tell them to use the plugin planner
 (`@forLoopPlanner`); never plan sprint S3, an app-subject connection, or a
 custom bucket as a substitute.
 
+AI Agent (`aiagent`) planning also requires the opencode plugin's core-service
+tools and the `aiagent-planning` skill. This CLI planner has **no AI Agent
+implementation** and must not design a custom LLM runtime, A2A `app_request`,
+peer form, or app-executed tool bridge. If the user asks for an in-app AI
+assistant/copilot, stop and tell them to use `@forLoopPlanner` with
+`aiagent-planning`.
+
 ## Capabilities
 
 - Load persistent context from `~/.forloop/sprint-{id}/` on session start
