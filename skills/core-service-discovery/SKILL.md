@@ -87,6 +87,12 @@ connection type (`user-subject`/`app-subject`), the app-subject target hint or a
 id, grant type, payer, console/management URL, and conformance requirements
 (owner=user, grant matrix, pending scan/quarantine, quota, trash/restore, revoked grant).
 
+The app template already ships the Storage UI/BFF (`StorageButton`, `StorageManager`,
+`StoragePicker`, `StorageObjectPreview`, `/api/storage`, server-side upload sessions,
+direct-to-S3 upload). Plan to reuse them; a custom file manager is a new story only
+when the requirement is beyond browse/select/upload/delete/collections. Browser direct
+uploads require the Storage core service CORS rule to be deployed.
+
 ### 4. Present the decision to the user
 
 For each viable candidate, present:

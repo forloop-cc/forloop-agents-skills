@@ -115,7 +115,7 @@ grant is not a connection.
 Plan the flow from the pinned contract; the expected shape is:
 
 1. The app backend creates an upload intent (reserve quota, bind owner/area/key/size/type/checksum, get a short-lived presigned PUT and a one-time completion token).
-2. The app/provider uploads bytes directly to S3 via the presigned PUT. Browser-origin uploads are deferred in v1.
+2. The app uploads bytes directly to S3 via the presigned PUT. The template supports browser-origin uploads through its session BFF and `hash-wasm` upload worker: the backend keeps the completion token, the browser sends `Content-Type` + `x-amz-checksum-sha256`, and the Storage bucket must have the browser CORS rule deployed.
 3. The app calls complete with the completion token; Storage verifies key/owner/size/type/checksum and creates a pending object.
 4. The app polls or re-reads metadata until the scan state is final. No download URL exists before `available`.
 5. Download mints a short-lived signed URL on demand. Lists never contain signed URLs.
@@ -174,6 +174,13 @@ Plan these stories (combine only when the brief is genuinely small):
 5. **Lifecycle**: scan states, quota, trash/restore, purge/404/410 behavior.
 6. **Tester negative cases**: ungranted, foreign object, revoked grant, pending scan, quarantined, quota exceeded, app-subject on own area.
 
+The template already ships the app-facing UI/BFF (`StorageButton`,
+`StorageManager`, `StoragePicker`, `StorageObjectPreview`, `/api/storage`,
+server-side upload sessions, direct-to-S3 upload). Plan to **use or extend those
+components**; do not plan a second file manager. A custom screen or workflow is a
+story only when the requirement is genuinely beyond browse/select/upload/delete/
+collections.
+
 Assign implementation to `forLoopDeveloper`, validation to `forLoopTester`, deploy/smoke to
 `forLoopDevops`. The Developer must load `storage-integration`; the Tester must prove the
 negative grant matrix.
@@ -185,7 +192,8 @@ negative grant matrix.
 - [ ] Owner is the user; `createdByApp` is recorded; no app-owned v1 object.
 - [ ] The user-subject consent is present, and an app-subject target hint (“Acts as this app” connection) or `FORLOOP_STORAGE_AGENT_ID` is configured.
 - [ ] The app-subject connection is not presented as user authorization; user consent is still required.
-- [ ] The upload flow has intent → direct PUT → complete → scan poll → short-lived download.
+- [ ] The upload flow has intent → direct PUT → complete → scan poll → short-lived download; browser direct upload uses the template BFF and Storage CORS.
+- [ ] The plan reuses the template Storage manager/picker instead of rebuilding it.
 - [ ] No signed URL or token is in a story, chat, log, or persisted field.
 - [ ] The brief names a grant/invite mode and the negative cases.
 - [ ] The console is link-only; the planner does not approve/mint.
