@@ -43,12 +43,14 @@ and tell the user the integration is not ready if any of these is missing:
 - [ ] Storage is returned by `core_services_search` as a `system` service with a pinned `version`.
 - [ ] `core_service_get({ agentId, version })` returns a contract with `checksum` (stored manifest) and `generatedChecksum` (matches `contract-artifact.json`).
 - [ ] The contract declares an `authMode` that supports delegated user assertions and states the user-subject connection flow.
+- [ ] The app has a Storage target hint: an app-subject Storage connection (“Acts as this app”) or `FORLOOP_STORAGE_AGENT_ID`. A user-subject grant alone is not discoverable by the app.
 - [ ] The contract lists the upload, object, collection, shared, share-request, usage, and health operations you plan to use.
 - [ ] The contract lists the scopes, states, and error codes you plan to quote.
 - [ ] The generated app type `backend/src/generated/<service>-contract.d.ts` (`storage-contract.d.ts` for Storage) and the template Storage module `backend/src/forloop/storage/` exist. They are delivered by the consumer-kit plan; do not plan around their absence.
 
 If any item is missing, do not write an integration brief that pretends it exists. Do not
-substitute sprint S3, an app-subject connection, `frontend/public/`, or a custom S3 design.
+substitute sprint S3, a user-subject-only design without an app-level target hint,
+`frontend/public/`, or a custom S3 design.
 
 ## 1. Discovery first, never invent
 
@@ -80,10 +82,33 @@ proves the user with a Login with ForLoop user delegation token, exchanges it wi
 credential, and calls Storage. Never put the user token, refresh token, assertion, or signed
 URL in browser JS, logs, stories, or URLs.
 
-- The connection is **user-subject**: the user consents; the app owner does not approve it as an app grant. The app backend presents the app-subject Storage connection id (or a path-less `targetAgentId`) as a hint; it must not require an out-of-band user-subject connection id.
-- Pass `subjectType: "user"` to `a2a_request_connection`. If the tool/platform cannot create or return a user-subject request, record `Connection: pending user consent (UI-only)` and stop. Never create or reuse an app-subject request as a workaround.
-- An app-subject connection is only for an explicit **standing app grant** the owner approved. It never grants access to a user's own area and is never a substitute for user consent.
-- A data grant is separate from both connection layers. A connection is not a grant; a grant is not a connection.
+Storage has **two separate app-side connection layers**:
+
+1. **App-subject connection — “Acts as this app.”** The app owner approves it. It is the
+   app-level target hint and the connection for explicit standing app grants. For
+   user-owned Storage, the app backend presents this connection id (or a path-less
+   `targetAgentId`) as the exchange hint; it must not require an out-of-band
+   user-subject connection id. It does **not** authorize the user's own data.
+2. **User-subject connection — “Acts as you.”** The user consents. It is required for the
+   delegated user assertion and authorizes that user's data. A user-subject connection
+   alone is **not discoverable by the app** and does not give the app a target hint.
+
+Plan **both** layers:
+
+- Request the user-subject grant with `a2a_request_connection({ subjectType: "user" })`
+  (or record `Connection: pending user consent (UI-only)`).
+- Add an app-level target hint: the app-subject Storage connection (“Acts as this app”)
+  or `FORLOOP_STORAGE_AGENT_ID` from discovery. The planner's
+  `a2a_request_connection` may refuse an explicit app-subject request for a `user`-auth
+  target by design; use the owner's **App Connections → Storage → Acts as this app**
+  action instead of faking a user request.
+
+Never create or reuse an app-subject request as a substitute for user consent. An
+app-subject connection is not user authorization; the user-subject grant remains
+required for user data.
+
+A data grant is separate from both connection layers. A connection is not a grant; a
+grant is not a connection.
 
 ## 4. Upload, scan, and download lifecycle
 
@@ -128,8 +153,8 @@ not copy this template as if it were contract text.
 
 ```
 - Ownership: owner `user:<userId>`; creator app `<appPublicId>`; area `user/<userId>/app/<appPublicId>/...`
-- Subject type: `user` (delegated user assertion) | `app` (standing grant only)
-- Connection type: `user-subject` `<connection id or pending user consent>` | `app-subject` `<standing connection id>`
+- Subject type: `user` (delegated user assertion) | `app` (target hint or standing grant)
+- Connection type: `user-subject` `<connection id or pending user consent>`; app-subject target hint `<“Acts as this app” connection id, pending owner approval, or FORLOOP_STORAGE_AGENT_ID>`
 - Grant type: `interactive app` | `standing app` | `user invite` | `object` | `collection` (read-only)
 - Upload operations: `<contract operations for intent → presigned PUT → complete → poll>`
 - Scan/quota/trash: `<contract states/errors>; free 5 GB / 100,000 objects; 30-day trash; restore to Unfiled`
@@ -142,7 +167,7 @@ not copy this template as if it were contract text.
 
 Plan these stories (combine only when the brief is genuinely small):
 
-1. **Connection + consent**: Login with ForLoop user token storage (server-side), user-subject connection, delegated exchange, `connection_required`/connect prompt, fail-closed errors.
+1. **Connection + consent**: Login with ForLoop user token storage (server-side), user-subject consent, app-subject target hint or `FORLOOP_STORAGE_AGENT_ID`, delegated exchange, `connection_required`/connect prompt, fail-closed errors.
 2. **App A upload**: upload intent, direct presigned PUT, complete, poll scan, list/download, signed-URL handling.
 3. **App B access**: user connection for interactive access; app connection for standing; shared list; download; no A→B proxy.
 4. **Sharing**: object/collection grant requests, invite flow or console deep link, standing-grant warning/expiry, revocation.
@@ -158,7 +183,8 @@ negative grant matrix.
 - [ ] `core_services_search` returned Storage; `core_service_get` returned the pinned contract + stored/generated checksums.
 - [ ] The brief quotes only contract endpoints, scopes, states, and errors.
 - [ ] Owner is the user; `createdByApp` is recorded; no app-owned v1 object.
-- [ ] The connection is user-subject; app-subject appears only for an explicit standing grant.
+- [ ] The user-subject consent is present, and an app-subject target hint (“Acts as this app” connection) or `FORLOOP_STORAGE_AGENT_ID` is configured.
+- [ ] The app-subject connection is not presented as user authorization; user consent is still required.
 - [ ] The upload flow has intent → direct PUT → complete → scan poll → short-lived download.
 - [ ] No signed URL or token is in a story, chat, log, or persisted field.
 - [ ] The brief names a grant/invite mode and the negative cases.
@@ -170,17 +196,18 @@ negative grant matrix.
 User: "Let people upload photos and share some with app B."
 
 Plan: run `core-service-discovery`; Storage is the user-owned file service. Load this skill.
-Confirm the pinned contract; plan a user-subject connection and delegated exchange; App A
-creates an upload intent, PUTs directly, completes, polls until available; App B gets an
-interactive app grant or a standing grant; the console link is where the user approves;
-stories split connection, A upload, B access, sharing, lifecycle, tester negatives. Do not
-plan `file-management`, a custom S3 bucket, or app A proxying bytes.
+Confirm the pinned contract; plan the user-subject consent and an app-subject target hint
+(“Acts as this app”) or `FORLOOP_STORAGE_AGENT_ID`; App A creates an upload intent, PUTs
+directly, completes, polls until available; App B gets an interactive app grant or a
+standing grant; the console link is where the user approves; stories split connection,
+A upload, B access, sharing, lifecycle, tester negatives. Do not plan `file-management`,
+a custom S3 bucket, or app A proxying bytes.
 
 ## Rules
 
 - Storage is user-owned by default; the app is the creator/custodian/actor, never the owner.
 - Never use sprint S3 (`forloopFileUpload`), `frontend/public/`, or a custom bucket for runtime user content.
-- Never use an app-subject connection for user-owned data or an own user area.
+- The user-subject connection is required for user data. The app-subject connection (“Acts as this app”) or `FORLOOP_STORAGE_AGENT_ID` is the app-level target hint; an app-subject connection is not a substitute for user consent and never authorizes an own user area.
 - Never put `X-Forloop-Subject` or `X-A2A-User-Authorization` on Storage `/v1`; Storage uses the platform delegated assertion.
 - Never invent a service, endpoint, scope, version, price, state, or error.
 - Never approve, mint, or revoke a grant/invite; link to the user-vault console.

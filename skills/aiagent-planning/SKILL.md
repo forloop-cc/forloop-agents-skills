@@ -62,12 +62,14 @@ is missing:
       can never approve it.
 - [ ] The app wallet is funded and the owner knows where to set the cumulative spend cap.
       AI Agent usage is billed per 1,000 tokens; failed/canceled/timed-out runs are free.
-- [ ] The app can declare public, non-internal tools with exact input and output schemas in
-      `forloop-manifest.json`. `publish_agent` reads that manifest; it never invents tools.
+- [ ] The app can declare public, non-internal tools with exact input schemas (required)
+      and output schemas (recommended; enforced when declared) in `forloop-manifest.json`.
+      `publish_agent` reads that manifest; it never invents tools.
 - [ ] The A2A lane / agent bridge for the app is enabled and the manifest is ingested.
       In the app space this is **App Connections → This app → Enable for testing**;
-      without it, activation returns `409 manifest_not_ready` (the platform may surface
-      `app_disabled`); do not plan around a manual schema or a hidden tool.
+      without it, activation returns `409 manifest_not_ready`; `app_disabled` is the
+      internal platform cause, not the aiagent API code. Do not plan around a manual
+      schema or a hidden tool.
 
 If the contract, generated type, template module, connection, or manifest readiness is
 missing, say so plainly. Do not substitute an A2A peer, peer form, or custom LLM runtime.
@@ -78,7 +80,7 @@ Run discovery first, then quote only what the tools return:
 
 - service name, `serviceCode` (`aiagent`), `agentId`, `kind` (`system`)
 - pinned `version` / contract `1.0.0`
-- `baseUrl` (use the contract value; never hardcode a host)
+- `application.baseUrls[env]` (the manifest `baseUrl` is prd; never hardcode a host)
 - `auth.mode` and the nine scopes
 - the tools the plan uses
 - billing unit and price (per 1,000 tokens), payer `APP:<appPublicId>`
@@ -114,11 +116,12 @@ end users do not approve it; the app owner does.
 4. Bring the panel forward with `a2a_open_connection_request({ requestId })`.
 5. After the owner approves, read the real id/scopes with `a2a_check_connections({})`;
    never ask the user to paste a connection id.
-6. Run `a2a_check_wallet({ agentId, quantity })` with `quantity` in **1,000-token
-   units** (the catalog's `perUnits` is 1000). If the balance is short, tell the owner
-   to top up before the Developer starts. The registry may label the price as `per
-   token`; describe it as **per 1,000 tokens** and do not multiply by raw token count.
-   The owner sets the cumulative spend cap on **Credits → app wallet → Spend cap**.
+6. Run `a2a_check_wallet({ agentId, quantity })` with `quantity` as the expected
+   **token count** (for example `15000`). The catalog's `perUnits` is 1000, so the
+   tool estimates `ceil(tokens / 1000) × token price`; the displayed unit is
+   **per 1,000 tokens**. If the balance is short, tell the owner to top up before
+   the Developer starts. The owner sets the cumulative spend cap on
+   **Credits → app wallet → Spend cap**.
 
 The planner never approves, mints, or moves funds. A pending request is not a grant.
 
@@ -127,11 +130,16 @@ The planner never approves, mints, or moves funds. A pending request is not a gr
 Plan an owner-only activation flow that is idempotent and resumable:
 
 1. Resolve the approved connection and the pinned contract.
-2. Install the skills the app needs (platform catalog and/or custom), pinned by version.
-3. Save the agent draft with persona, allowlisted model, enabled app tool ids, context
-   window, and guardrails (`maxSteps`, `maxToolCalls`, `maxWallClockSeconds`).
-4. Publish the immutable AgentVersion. Publish pins the app manifest tool schemas; a
-   manifest/tool change requires a new AgentVersion.
+2. Save the agent draft with persona, allowlisted model, enabled app tool ids, context
+   window, and guardrails (`maxSteps`, `maxToolCalls`, `maxWallClockSeconds`). The default
+   model id is `platform-default`; there is no list-models endpoint.
+3. Publish the immutable AgentVersion. Publish pins the app manifest tool schemas; a
+   manifest/tool change requires a new AgentVersion. A message cannot start a run until
+   an AgentVersion is published.
+4. Install the skills the app needs (platform catalog and/or custom), pinned by version,
+   after publish when the skill declares tool/capability prerequisites. Installing a
+   prerequisite-bearing platform skill before the first publish returns `422
+   skill_prerequisite_missing`.
 5. Verify the published version and the installed skill-set revision.
 6. Redirect the owner to the owner-only usage panel.
 
@@ -139,7 +147,9 @@ Important:
 
 - One agent per app per environment. AgentVersion does not embed skills.
 - Tools are app manifest tool ids; they must be public/non-internal and have an input
-  schema. Internal tools are filtered by `app.getManifest`.
+  schema. Internal tools are filtered by `app.getManifest`. Output schemas are strongly
+  recommended and are enforced only when declared; declare them for every tool whose result
+  the model will cite.
 - `publish_agent` can return `409 manifest_not_ready` or `422 tool_not_available`; surface
   the exact repair (enable the A2A lane/ingest the manifest, or fix the tool), never retry
   blindly.
@@ -149,7 +159,8 @@ Important:
 
 The app manifest is the tool catalog. Plan it explicitly:
 
-- Declare each app-executed tool with an input schema and an output schema.
+- Declare each app-executed tool with an input schema (required) and an output schema
+  (recommended; enforced when declared).
 - Do not mark aiagent tools `internal`; internal tools never reach the agent.
 - The agent runtime does not call a tool URL. It emits `pendingToolCalls`; the app backend
   executes the handler and posts a result.
@@ -181,6 +192,8 @@ Plan the serverless-safe loop:
 Rules:
 
 - One active run per conversation; a second message returns `409 run_in_progress`.
+- `createMessage` requires a published AgentVersion; otherwise it returns
+  `409 manifest_not_ready` before creating a run.
 - `waiting_for_tool` means the app must act; it is not a terminal state.
 - Failed, canceled, timed-out, and executor-lost runs release billing and are free.
 - Prefer polling as the guaranteed path. SSE is optional and deployment-gated; a stream
@@ -195,8 +208,9 @@ Plan the skill overlay:
 - Platform catalog skills are ForLoop-reviewed and installed by pinned version.
 - Custom skills enter quarantine as upload/draft/import, then scan, dry-run test, owner
   approval, publish immutable version, and install. Never auto-install a draft.
-- Install/enable/disable/update/uninstall/rollback each write an immutable
-  `SkillSetRevision`; in-flight runs stay on their pinned revision.
+- Install/enable/disable/uninstall/rollback each write an immutable `SkillSetRevision`;
+  in-flight runs stay on their pinned revision. There is no public `/v1` update endpoint:
+  install a newer published version, or use the console update action.
 - Limits and prerequisites come from the contract (20 skills, 32 KB `SKILL.md`, 256 KB
   total, 64 files; platform global disable wins). Fail closed on `skill_limit_exceeded`,
   `skill_prerequisite_missing`, `skill_not_ready`, or `skill_scan_blocked`.
@@ -234,7 +248,8 @@ Use the standard brief plus:
 - Usage: GET /v1/usage; APP wallet; per 1,000 tokens; failures free; spend cap on Credits
 - Generated type: backend/src/generated/aiagent-contract.d.ts
 - Template module: backend/src/forloop/aiagent/
-- Errors: manifest_not_ready | tool_not_available | run_in_progress | tool_result_invalid | insufficient_balance | spend_cap_exceeded | insufficient_scope | contract_version_*
+- Errors: manifest_not_ready | tool_not_available | run_in_progress | tool_call_conflict | tool_result_invalid | insufficient_balance | spend_cap_exceeded | insufficient_scope | contract_version_*
+- Error envelope: flat {error, message, requestId}; preserve requestId; never log secrets/tool payloads.
 - Acceptance: cited/final answer, tools executed by app, no 422, usage increases, second user isolated
 ```
 
@@ -264,8 +279,8 @@ approved. The planner never edits app code.
 - [ ] App-subject connection approved; app wallet funded; spend cap understood.
 - [ ] Agent draft/publish succeeds; `manifest_not_ready` and `tool_not_available` paths
       are handled with exact repair steps.
-- [ ] Every app tool has input/output schemas; a real result passes the pinned output
-      schema; no `422 tool_result_invalid`.
+- [ ] Every app tool has an input schema; every cited-result tool has an output schema;
+      a real result passes the pinned output schema; no `422 tool_result_invalid`.
 - [ ] Conversation/run reaches `completed`; pending tool calls are executed by the app;
       one active run rule is enforced; cancel works.
 - [ ] Failed/canceled/timed-out runs are free; `502`/`402`/`409` paths are surfaced.
@@ -283,9 +298,10 @@ User: "Add an AI assistant that answers questions about our orders and can look 
 Plan: run `core-service-discovery`; load this skill because the app needs a conversational
 assistant with app tools, not an A2A target. Pin `aiagent` 1.0.0; request the app-subject
 connection with the needed scopes; fund the app wallet; plan the manifest's `get_order`
-tool with an exact input/output schema; plan activation (install catalog skills, publish
-agent), the conversation/run loop with a backend tool bridge, polling progress, owner
-usage, and the read-only sprint skills pane with a working console link. Do not plan
+tool with an exact input schema and an output schema for cited results; plan activation
+(draft, publish agent, then install prerequisite-bearing catalog skills), the
+conversation/run loop with a backend tool bridge, polling progress, owner usage, and the
+read-only sprint skills pane with a working console link. Do not plan
 `app_request`, a peer form, or a custom LLM runtime.
 
 ## Rules

@@ -84,8 +84,9 @@ Storage planning requires the opencode plugin's core-service/A2A tools
 `a2a_open_connection_request`). This CLI planner has **no Storage implementation** and cannot discover or connect a core service. Do not use
 `forloop` CLI sprint/file commands for user-owned data. If the user asks for
 Storage or user-owned files, stop and tell them to use the plugin planner
-(`@forLoopPlanner`); never plan sprint S3, an app-subject connection, or a
-custom bucket as a substitute.
+(`@forLoopPlanner`); never plan sprint S3 or a custom bucket, and never treat an
+app-subject connection as a substitute for user consent. The plugin planner owns
+the app-subject target hint/`FORLOOP_STORAGE_AGENT_ID` decision.
 
 AI Agent (`aiagent`) planning also requires the opencode plugin's core-service
 tools and the `aiagent-planning` skill. This CLI planner has **no AI Agent

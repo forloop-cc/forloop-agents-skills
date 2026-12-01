@@ -70,13 +70,21 @@ Do not paraphrase scopes or tools, and do not add a capability the listing does 
 **Translate `authMode` before proposing:**
 
 - `none` — no user/app assertion; not valid for user-owned Storage.
-- `app` — app-subject only (Scheduler/Notify/Media/AI Agent, standing app grants).
-- `user` — delegated user assertion; required for user-owned Storage interactive access.
+- `app` — app-subject connection required: **“Acts as this app”**. Used by Scheduler,
+  Notify, Media, Search, Realtime, AI Agent, and standing app grants.
+- `user` — delegated user assertion for user-owned data; requires a **user-subject**
+  connection: **“Acts as you.”**
+
+An app-to-app/core-service call needs an app-subject connection. For Storage
+user-owned data, the user-subject grant authorizes the user's data, **and** the app
+also needs an app-subject connection as the target hint (**“Acts as this app”**) or
+`FORLOOP_STORAGE_AGENT_ID`. A user-subject connection alone is not discoverable by
+the app and does not provide the target. An app-subject connection is **not a substitute for user consent**.
 
 For Storage, also record: owner (`user:<id>` vs app), subject type (`user`/`app`),
-connection type (`user-subject`/`app-subject`), grant type, payer, console/management URL, and
-conformance requirements (owner=user, grant matrix, pending scan/quarantine, quota,
-trash/restore, revoked grant).
+connection type (`user-subject`/`app-subject`), the app-subject target hint or agent
+id, grant type, payer, console/management URL, and conformance requirements
+(owner=user, grant matrix, pending scan/quarantine, quota, trash/restore, revoked grant).
 
 ### 4. Present the decision to the user
 
@@ -128,10 +136,22 @@ request** and returns the request id, the stored scopes, and the approval link.
 It is not a grant and never handles credentials. Dropped scopes mean the target
 manifest no longer declares them; surface that instead of widening the request.
 
-For user-owned Storage, the connection is **user-subject**: pass `subjectType: "user"` to
-`a2a_request_connection` and describe the user's consent, never the app owner's approval. If
-the platform cannot create or return a user-subject request, write
-`Connection: pending user consent (UI-only)` and stop; never create or reuse an app-subject request for user-owned data.
+For user-owned Storage, the **data** connection is **user-subject**: pass
+`subjectType: "user"` to `a2a_request_connection` and describe the user's consent,
+never the app owner's approval. If the platform cannot create or return a user-subject
+request, write `Connection: pending user consent (UI-only)` and continue.
+
+Storage also needs an **app-level target hint**. Plan one of:
+
+- an app-subject Storage connection (**“Acts as this app”**), approved by the app
+  owner; the planner's `a2a_request_connection` may refuse an explicit app-subject
+  request for a `user`-auth target by design—use the owner's App Connections panel
+  instead; or
+- `FORLOOP_STORAGE_AGENT_ID` set to the Storage `agentId` from discovery.
+
+Without one, the app cannot discover the target and Storage calls can fail with
+`storage_unavailable` even though the user consented. Never use an app-subject
+request as a substitute for user consent.
 
 Then bring the panel forward:
 
@@ -187,6 +207,7 @@ Use this template verbatim:
 - scopes: <list>
 - connection: <real connection id from a2a_check_connections, or "pending owner approval" / "pending user consent">
 - owner: <`user:<id>`|app>; subject type: <`user`|`app`>; connection type: <`user-subject`|`app-subject`> (Storage only)
+- app connection: <app-subject “Acts as this app” connection id or "pending owner approval", OR `FORLOOP_STORAGE_AGENT_ID=<agentId>`> (Storage only)
 - grant type: <interactive app|standing app|user invite|object|collection>; payer: <user|app> (Storage only)
 - management: <service-provided console URL, link only> (Storage only)
 - conformance: <owner=user; grant matrix; scan/quota/trash; revoked grant> (Storage only)
@@ -213,5 +234,6 @@ Use this template verbatim:
 - Never use curl, wget, or construct API URLs directly.
 - Never handle, log, or store credentials.
 - If no listed service fits, say so plainly and plan to build the capability instead.
-- For user-owned Storage, never propose an app-subject connection or sprint S3; user consent is a user action, not an app-owner grant.
+- App-to-app/core-service integrations use an app-subject connection (**“Acts as this app”**). User-owned data additionally requires a user-subject connection (**“Acts as you”**); one does not replace the other.
+- For user-owned Storage, plan the user-subject consent **and** an app-subject target hint (**“Acts as this app”**) or `FORLOOP_STORAGE_AGENT_ID`. An app-subject connection is not a substitute for user consent. Never use sprint S3.
 - Never plan Storage without the pinned contract and delegated-user exchange; fail closed if either is missing.
