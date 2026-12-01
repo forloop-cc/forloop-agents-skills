@@ -88,6 +88,13 @@ Storage or user-owned files, stop and tell them to use the plugin planner
 app-subject connection as a substitute for user consent. The plugin planner owns
 the app-subject target hint/`FORLOOP_STORAGE_AGENT_ID` decision.
 
+Scanner (`scanner`) planning also requires the opencode plugin's core-service
+tools and the `scanner-planning` skill. This CLI planner has **no Scanner
+implementation** and cannot request/approve app connections or run scans. If the
+user asks for an external security/exposure scan of their web app or domain,
+stop and tell them to use `@forLoopPlanner` with `scanner-planning`; never plan
+exploitation, brute force, unowned-target scanning, or a custom scanner.
+
 AI Agent (`aiagent`) planning also requires the opencode plugin's core-service
 tools and the `aiagent-planning` skill. This CLI planner has **no AI Agent
 implementation** and must not design a custom LLM runtime, A2A `app_request`,

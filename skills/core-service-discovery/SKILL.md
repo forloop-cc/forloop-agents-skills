@@ -22,6 +22,7 @@ Use me while planning an app, when a requirement implies a capability a core ser
 - "Charge the customer once the order ships" → payments
 - "Users upload photos/documents; app A stores them and app B reads what the user shares" → Storage (user-owned files)
 - "Let a user share one file with another app or another ForLoop user" → Storage grants/invites
+- "Scan my web app/domain for exposed admin panels, missing headers, TLS/CORS issues, leaked secrets, or a security report" → Scanner
 
 End-user payments for an app's own virtual products are
 not a core-service purchase. If buyers pay the app in FLC (buyer USER wallet →
@@ -30,7 +31,7 @@ app APP wallet), load `flc-commerce-planning`; if buyers pay by card/USD, load
 
 Do not use me to design a brand-new service, or to integrate a public third-party API. Those are outside the core-service path.
 
-If discovery returns Storage, load `storage-planning` after this skill. Sprint S3 uploads
+If discovery returns Storage, load `storage-planning` after this skill. If discovery returns Scanner, load `scanner-planning` after this skill; it carries ownership verification, free/deep pricing, async scan/report, and the no-exploitation boundary. Sprint S3 uploads
 (`file-management`) are not runtime user storage; account storage quotas (`user-management`)
 are not Storage capacity.
 
