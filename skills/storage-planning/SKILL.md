@@ -115,7 +115,7 @@ grant is not a connection.
 Plan the flow from the pinned contract; the expected shape is:
 
 1. The app backend creates an upload intent (reserve quota, bind owner/area/key/size/type/checksum, get a short-lived presigned PUT and a one-time completion token).
-2. The app uploads bytes directly to S3 via the presigned PUT. The template supports browser-origin uploads through its session BFF and `hash-wasm` upload worker: the backend keeps the completion token, the browser sends `Content-Type` + `x-amz-checksum-sha256`, and the Storage bucket must have the browser CORS rule deployed.
+2. The app uploads bytes directly to S3 via the presigned PUT. The template supports browser-origin uploads through its session BFF and `hash-wasm` upload worker: the backend keeps the completion token, the browser sends `Content-Type` only because the checksum is signed into the presigned URL query (do not add an `x-amz-checksum-sha256` header), and the Storage bucket must have the browser CORS rule deployed.
 3. The app calls complete with the completion token; Storage verifies key/owner/size/type/checksum and creates a pending object.
 4. The app polls or re-reads metadata until the scan state is final. No download URL exists before `available`.
 5. Download mints a short-lived signed URL on demand. Lists never contain signed URLs.
@@ -172,7 +172,7 @@ Plan these stories (combine only when the brief is genuinely small):
 3. **App B access**: user connection for interactive access; app connection for standing; shared list; download; no A→B proxy.
 4. **Sharing**: object/collection grant requests, invite flow or console deep link, standing-grant warning/expiry, revocation.
 5. **Lifecycle**: scan states, quota, trash/restore, purge/404/410 behavior.
-6. **Tester negative cases**: ungranted, foreign object, revoked grant, pending scan, quarantined, quota exceeded, app-subject on own area.
+6. **Tester negative cases**: ungranted, foreign object, revoked grant, pending scan, quarantined, quota exceeded, app-subject on own area, non-ASCII filename, first-save attachment persistence, and repeated pick idempotency.
 
 The template already ships the app-facing UI/BFF (`StorageButton`,
 `StorageManager`, `StoragePicker`, `StorageObjectPreview`, `/api/storage`,
@@ -180,6 +180,18 @@ server-side upload sessions, direct-to-S3 upload). Plan to **use or extend those
 components**; do not plan a second file manager. A custom screen or workflow is a
 story only when the requirement is genuinely beyond browse/select/upload/delete/
 collections.
+
+Include these acceptance details in the upload and picker stories:
+
+- Browser direct upload must send the checksum through the signed URL query, not
+  as an extra `x-amz-checksum-sha256` header.
+- The app-owned attachment record must be an idempotent create-or-update; the
+  first save must succeed and re-selecting the same object must not duplicate.
+- Test a non-ASCII filename (for example `海螺 图片.jpg`) through upload,
+  preview, and download. Storage handles the disposition encoding.
+- A real browser upload → scan → preview is required evidence. “Operator-pending”
+  or mocked route tests are not a pass; mark the story blocked if the live path
+  cannot be exercised.
 
 Assign implementation to `forLoopDeveloper`, validation to `forLoopTester`, deploy/smoke to
 `forLoopDevops`. The Developer must load `storage-integration`; the Tester must prove the

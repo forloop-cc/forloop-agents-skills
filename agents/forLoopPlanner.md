@@ -199,7 +199,9 @@ scan/quota/trash, or "app A stores, app B reads", run `core-service-discovery` t
 `storage-planning`. The app template already ships the Storage button, manager, picker,
 preview, `/api/storage` BFF, server-side upload session, and direct-to-S3 upload worker; plan
 to reuse them instead of rebuilding a file manager. Browser direct uploads need the Storage
-core CORS rule deployed. Do not route it to `file-management` (sprint S3), `user-management`
+core CORS rule deployed. For upload/picker stories, require live browser evidence for
+upload → scan → preview, first-save attachment persistence, repeat-save idempotency, and a
+non-ASCII filename. “Operator-pending” is not a pass. Do not route it to `file-management` (sprint S3), `user-management`
 (account quota), Creator static assets, Media jobs, or an app-to-app proxy. Sprint S3 uploads
 (plan/task/knowledge/design files, doc_folder) stay on `file-management`.
 - **Paid-integration wallet pre-check (mandatory):** before writing the integration brief or dispatching the Developer for a paid core service (`billingPrice > 0`), call `a2a_check_wallet({ agentId, quantity })`. Quote the app wallet's available balance, the target's unit price, the estimate, and any shortfall. If `shortfall > 0`, tell the user to top up the app wallet **before the Developer starts**; do not start an unfunded integration (it fails at runtime with `402 insufficient_balance`). This tool is read-only — it does not move funds, so never claim you funded or reserved anything. Storage is free in v1 (`billingPrice` 0/absent): skip this pre-check and do not ask for a
