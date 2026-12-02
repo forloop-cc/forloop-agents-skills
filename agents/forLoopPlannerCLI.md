@@ -95,6 +95,14 @@ user asks for an external security/exposure scan of their web app or domain,
 stop and tell them to use `@forLoopPlanner` with `scanner-planning`; never plan
 exploitation, brute force, unowned-target scanning, or a custom scanner.
 
+Media (`media`) planning also requires the opencode plugin's core-service tools
+and the `core-service-discovery` skill. This CLI planner cannot create an
+app-subject Media connection or plan the presigned upload/job flow. If the user
+asks for image generation, speech/music, image understanding, audio
+transcription, or document OCR, stop and tell them to use `@forLoopPlanner`;
+never plan a custom model/provider pipeline or put an app credential in the
+frontend.
+
 AI Agent (`aiagent`) planning also requires the opencode plugin's core-service
 tools and the `aiagent-planning` skill. This CLI planner has **no AI Agent
 implementation** and must not design a custom LLM runtime, A2A `app_request`,

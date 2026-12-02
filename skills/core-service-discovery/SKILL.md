@@ -22,12 +22,15 @@ Use me while planning an app, when a requirement implies a capability a core ser
 - "Charge the customer once the order ships" → payments
 - "Users upload photos/documents; app A stores them and app B reads what the user shares" → Storage (user-owned files)
 - "Let a user share one file with another app or another ForLoop user" → Storage grants/invites
+- "Generate an image/speech/music track, describe a stored image, transcribe audio, or OCR a PDF/image" → Media
 - "Scan my web app/domain for exposed admin panels, missing headers, TLS/CORS issues, leaked secrets, or a security report" → Scanner
 
 End-user payments for an app's own virtual products are
 not a core-service purchase. If buyers pay the app in FLC (buyer USER wallet →
 app APP wallet), load `flc-commerce-planning`; if buyers pay by card/USD, load
 `stripe-planning`. Do not propose a core service for either.
+
+**Media is one service with six modalities:** image generation, speech (TTS), music, stored-image understanding, audio transcription (ASR), and document OCR. It is app-subject (`authMode: app`), uses `media.jobs:read|write`, and bills the app wallet per modality. For ASR/OCR, the plan must include the presigned upload flow: `POST /v1/uploads` → direct S3 PUT → `POST /v1/uploads/{id}/complete` → `POST /v1/transcriptions` or `POST /v1/ocr` → poll `get_job`. ASR returns `job.text`; OCR returns a JSON `document` asset. V1 OCR accepts PDF/images only (25 MiB/1,000 pages); Word/PPT are deferred. Do not route runtime user-owned files here; that is Storage.
 
 Do not use me to design a brand-new service, or to integrate a public third-party API. Those are outside the core-service path.
 
@@ -228,6 +231,8 @@ Use this template verbatim:
 - acceptance: <observable behaviour>
 - docs: contract <version> via core_service_get({ agentId, version })
 ```
+
+For Media ASR/OCR, add to the brief: the `create_upload` → S3 PUT → `complete_upload` sequence, the expected `pageCount` for documents, whether the result is `job.text` (ASR) or a signed JSON `document` asset (OCR), the 120-second/50 MiB audio cap, the 25 MiB/1,000-page OCR cap, and the source-upload deletion rule. Use the pinned contract for exact fields.
 
 ## Rules
 
