@@ -1,6 +1,6 @@
 ---
 name: scanner-planning
-description: Use when planning an app that must scan a web app/domain for external security exposure — missing headers, TLS/cookie/CORS issues, exposed admin/.env/API docs, source maps, or a shareable exposure report. Produces the Scanner integration brief and ownership-verification UX. Not for exploitation, brute force, authenticated/API fuzzing, port/subdomain sweeps, or generic web search.
+description: Use when planning an app that must scan a web app/domain for external security exposure — missing headers, TLS/cookie/CORS issues, exposed admin/.env/API docs, or a shareable exposure report. Produces the Scanner integration brief and ownership-verification UX. Not for exploitation, brute force, authenticated/API fuzzing, port/subdomain sweeps, or generic web search.
 license: MIT
 compatibility: opencode
 metadata:
@@ -25,7 +25,7 @@ Use me when the user asks for:
 
 - "Scan my web app / domain / URL for security issues"
 - "Check my headers, TLS, cookies, CORS, exposed `.env`/`.git`/admin/API docs"
-- "Find exposed secrets/source maps"
+- "Find exposed secrets or public files"
 - "Give me an attacker's-eye exposure report I can share/fix"
 
 Do not use me for penetration testing, exploitation, authenticated/IDOR testing,
@@ -48,7 +48,7 @@ The result should be the Scanner core service (`serviceCode: "scanner"`, kind
 after the user agrees — do not invent a service.
 
 ```
-core_service_get({ agentId: "<scanner agentId>", version: "1.1.0" })
+core_service_get({ agentId: "<scanner agentId>", version: "1.2.0" })
 ```
 
 Use the returned contract as the source of truth. Do not invent routes, scopes,
@@ -120,7 +120,7 @@ Use the normal story brief plus these mandatory lines:
 
 ```
 ## Integration brief — scanner
-- service: ForLoop Scanner (<agentId>), kind: system, contract version: 1.1.0
+- service: ForLoop Scanner (<agentId>), kind: system, contract version: 1.2.0
 - base URL: <from core_service_get>
 - scopes: scanner.targets:write, scanner.targets:read, scanner.scans:write,
   scanner.scans:read, scanner.reports:read, scanner.usage:read
