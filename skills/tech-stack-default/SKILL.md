@@ -181,10 +181,10 @@ When creating stories via the API (`POST /api/opencode/stories`), these fields a
 | Layer | Technology | Version |
 |-------|-----------|---------|
 | Framework | React + TypeScript | 18.x |
-| Build Tool | Vite | 5.x |
-| Routing | React Router DOM | 6.x |
+| Build Tool | Vite | 8.x |
+| Routing | React Router DOM | 7.x |
 | Styling | TailwindCSS + PostCSS | 3.x |
-| Testing | Vitest | 1.x |
+| Testing | Vitest | 4.x |
 | API Client | Custom `fetch()` wrapper (`api-client.ts`) | - |
 | Path Alias | `@` → `./src` | - |
 

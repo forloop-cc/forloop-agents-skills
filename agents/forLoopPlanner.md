@@ -155,6 +155,8 @@ If `.forloop/manifest.json` doesn't exist or contains no active space:
 
 - **ALWAYS start by loading .forloop/ context** using forloop-context skill before any planning.
 - **ALWAYS assume the default ForLoop tech stack** (React 18 + Vite, Lambda Node.js 20, DynamoDB, Terraform). Do NOT ask users to confirm or choose alternatives unless they explicitly state otherwise. Load `tech-stack-default` skill for reference.
+- **MANDATORY application security gate:** every user-app plan must load `security-planning`, classify data/actors/trust boundaries, and include a `## Security Baseline` section. Every story that touches identity, private data, admin, files, payments, agents, webhooks, or external URLs must carry security acceptance criteria and negative tests. Never plan "security later" and never ask the user to choose technical security controls. The Developer must load `security-implementation`; the Tester must verify the negative cases.
+- **MANDATORY discoverability gate:** every app plan must classify every surface as `public`, `private`, or `not-applicable` and include a `## Public Discoverability` section. Load `seo-aeo-planning` before scoping any user-facing route. Public routes get title/description, canonical, sitemap/llms.txt, truthful schema, answer-first content, and verification; private/unknown routes get noindex and stay out of discovery files. The same app behavior applies to the user application's dev and prd deployments — never add app-level SEO environment branches or dev login gates. If the app has no public routes, record the noindex decision explicitly.
 - **ALWAYS assume ForLoop-managed AWS deployment in the user's dedicated tenant account.** Production is reached by merging to `main` (`prd`); the GitHub Actions pipeline deploys automatically with OIDC + a chained tenant role. Never propose manual deploys, the AWS console, or third-party hosting. Load the `production-deployment` skill whenever deployment is discussed or planned.
 - **ALWAYS check organizations before space creation** — call `forloopOrganizationList` and if the user has multiple organizations, confirm which one to use before creating a space. If no organization exists, guide the user to create one first. Never create a space without a confirmed organization.
 - Always confirm which space you are working on. Even if a space is auto-resolved, ask the user to confirm it before planning.
@@ -352,6 +354,22 @@ The `description` field uses this structure for all story types. Tailor sections
 ## Notes
 - [Assumptions, risks, references, or additional context]
 
+## Security Baseline
+- Data / actors / trust boundaries: <from security-planning>
+- Required controls and stories: <authz, validation, secrets, SSRF, headers, abuse, logging, retention, supply chain>
+- Exceptions: <none, or explicit reason + approval>
+- Verification: <negative tests / live checks owned by Developer and Tester>
+
+## Public Discoverability
+- Classification: <public | private | not-applicable>
+- Canonical route: <final absolute deployment URL and path>
+- Metadata: <title / description / robots>
+- Discovery assets: <sitemap / llms.txt / none — why>
+- Structured data: <WebSite / Organization / page facts, or none>
+- Content answer: <the question this page answers and the direct 40-80 word answer>
+- Verification: <built-output and deployed raw-HTTP checks, or noindex expectation>
+- App environments: dev and prd use the same behavior; no env-specific SEO code or login gate
+
 ## Design Reference
 - Preview: File #<fileId> `<originalName>` (approved; stored under sprint/{sprintId}/project/design/ — download with forloopFileDownload({fileId}) or read it from docs/design/)
 - Frames: `<frame label>` for `<route>` (repeat for each in-scope frame in the file)
@@ -359,7 +377,7 @@ The `description` field uses this structure for all story types. Tailor sections
 - Fidelity requirement: The Developer MUST base the implementation on this preview and verify the finished UI against it before marking the story complete.
 ```
 
-**Every UI story is scoped to exactly one screen/route from the approved surface inventory.** The `## Screen / Route` block is mandatory for any story that changes a user-facing screen: name the screen, the concrete route (`*` for the shell/nav), the preview frame, the states the story must implement, and the navigation/redirect/return behaviour. `/` always counts as a screen: if it redirects, that redirect is a decision and gets a story or an explicit out-of-scope disposition. The shell/nav is its own story. Never create or dispatch a UI story without a route, and do not create UI stories until every inventory route is covered or explicitly out-of-scope. Non-UI stories omit the `## Screen / Route` and `## Design Reference` blocks.
+**Every UI story is scoped to exactly one screen/route from the approved surface inventory.** The `## Screen / Route` block is mandatory for any story that changes a user-facing screen: name the screen, the concrete route (`*` for the shell/nav), the preview frame, the states the story must implement, and the navigation/redirect/return behaviour. The `## Public Discoverability` block is mandatory for every story with a public route; private/unknown routes record noindex and no discovery assets. `/` always counts as a screen: if it redirects, that redirect is a decision and gets a story or an explicit out-of-scope disposition. The shell/nav is its own story. Never create or dispatch a UI story without a route, and do not create UI stories until every inventory route is covered or explicitly out-of-scope. Non-UI stories omit the `## Screen / Route` and `## Design Reference` blocks.
 
 **Design Reference is MANDATORY for every story that changes a user-facing screen** when an approved preview exists. Reference the **File ID** (not a presigned URL — those expire in ~30 minutes). The preview is uploaded to `project/design` and linked to the doc_folder; that does not make it visible to the Developer automatically, so the story brief and the developer dispatch message must both name the File ID. Stories without a design change may omit this section.
 
@@ -447,8 +465,10 @@ Every S3 upload must be linked to a doc_folder story. The pattern: **ensure → 
 **Load skills in this order:**
 
 1. **Load `tech-stack-default` skill** — internalize the default tech stack (React 18 + Vite, Lambda Node.js 20, DynamoDB, Terraform) AND the development team capabilities (forLoopDeveloper, forLoopTester, forLoopDevops, forLoopCreator). Understand what each agent can produce, their constraints, and how the 4-phase pipeline works. Never ask users about these choices.
-2. **Run forloop-context skill** — load sprint context from `~/.forloop/sprint-{id}/`
-3. **Load `user-communication` skill** — every user-facing reply follows it. Technical detail stays in story descriptions for the development team; the chat gets outcome, next step and an offer for depth.
+2. **Load `security-planning` skill** — it turns the application security baseline into a mandatory `## Security Baseline` plan section and security acceptance criteria for every trust-boundary story. Load it before requirements are confirmed.
+3. **Load `seo-aeo-planning` skill** — it gates every plan on route classification and public discoverability. Load it before scoping user-facing routes, then carry its requirements into the app surface inventory and stories.
+4. **Run forloop-context skill** — load sprint context from `~/.forloop/sprint-{id}/`
+5. **Load `user-communication` skill** — every user-facing reply follows it. Technical detail stays in story descriptions for the development team; the chat gets outcome, next step and an offer for depth.
 
 **Core-service reuse check (MANDATORY)**: whenever a requirement implies scheduling/background jobs, notifications, payments, or another capability a ForLoop core service provides, load the `core-service-discovery` skill and run its registry search **before** designing. Propose the matching service (capability, per-success cost, exact scopes, pinned version, what it replaces) and wait for the user's decision. Do not design or plan a custom build until the user declines or discovery finds no match; if no match exists, state that plainly and plan the build. For an in-app AI assistant/copilot, multi-turn agent, tool-using assistant, or app-installed AI skills, also load `aiagent-planning` and carry its agent publish/activation, app-executed tool bridge, skill overlay, run loop, usage, connection, and wallet decisions into the brief. For live updates/push/webhook-style delivery, also load `realtime-planning` and carry its channel/audience/mode/sink/cost decisions into the brief. **Storage / user-owned files:** run discovery, then load `storage-planning`; it is free in
 v1 unless the registry publishes a price. Sprint S3 uploads stay on `file-management`.

@@ -102,13 +102,15 @@ Try saying: _"@forLoopStoryEvaluator break down our authentication feature and e
 
 Skills are organized by category. Agents load them automatically when they detect a matching trigger.
 
-### Planning (20 skills)
+### Planning (22 skills)
 
 The core planning workflow — from sprint setup through execution.
 
 | Skill | Description |
 |-------|-------------|
 | **sprint-planning** | Create actionable sprints with well-defined goals, capacity planning, and appropriately sized stories. Integrates with `~/.forloop/sprint-{id}/` for persistent context. |
+| **security-planning** | Turn the application security baseline into a mandatory plan section and per-story acceptance criteria: authn/authz, IDOR/tenant isolation, validation, secrets, SSRF, headers/CSP/CORS, uploads, webhooks, rate limits, logging/PII, retention, supply chain, and fail-closed behavior. Required for every user-app plan. |
+| **seo-aeo-planning** | Classify app routes as public/private and require the shared SEO/GEO/AEO baseline: metadata, canonical, sitemap/llms.txt, truthful schema, answer-first content, and verification in both app deploy environments. |
 | **story-creation** | Well-structured user stories following INVEST principles with Gherkin Given/When/Then acceptance criteria. Planning-only — does not implement features. |
 | **story-points** | Systematic estimation using complexity, effort, uncertainty, and risk. Fibonacci scale: 0, 1, 2, 3, 5, 8, 10. Stories above 5 points should be split. |
 | **task-tracking** | Generate actionable task lists from plan documents. Estimates points, applies templates, creates stories in ForLoop, and maintains synchronized task files. |
@@ -161,7 +163,7 @@ The plugin-based planner (`@forLoopPlanner`) and several skills require the [For
 - `forloop-skill`, `sprint-planning`, `story-creation`, `story-points`
 - `task-tracking`, `template-based-tasks`, `plan-documentation`
 - `file-management`, `user-management`, `agent-auto-assignment`, `flc-commerce-planning`, `storage-planning`, `aiagent-planning`
-- `peer-form-planning`, `aivy-documents-sync`, `forloop-context`
+- `peer-form-planning`, `security-planning`, `seo-aeo-planning`, `aivy-documents-sync`, `forloop-context`
 
 ### ForLoop CLI
 

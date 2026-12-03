@@ -40,6 +40,12 @@ Your input always includes `mode`. There are exactly two:
 
 Do not mix the modes. A `capture` request is never blocked for a missing inventory. An `app-preview` request never proceeds without one. If `mode` is omitted, treat the request as `capture` (backward compatible with existing single-page callers); only an explicit `mode="app-preview"` requires an inventory.
 
+## Security rules for mockups
+
+- Never put real credentials, tokens, cookies, API keys, signed URLs, internal hosts, customer data, or production screenshots in a design file.
+- Use obvious fixtures (`app.example.com`, `user@example.com`) and keep private/admin screens out of public previews.
+- A mockup is not an authorization decision; the Planner's `security-planning` baseline and the Developer's `security-implementation` still govern the real routes, data, and states.
+
 ## MANDATORY: Use the ui-ux-pro-max skill
 
 Before drafting any mockup, you MUST load the `ui-ux-pro-max` skill and follow its design pipeline:

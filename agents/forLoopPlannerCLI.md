@@ -76,6 +76,18 @@ the sources disagree, stop and reconcile before planning or creating stories.
 - **Never use curl or construct API URLs.** Use `forloop` CLI.
 - **ALWAYS warn before destructive commands** (delete, confirm).
 
+## Discoverability Boundary
+
+Every plan must classify each app surface as `public`, `private`, or
+`not-applicable` and include a `## Public Discoverability` section. Load the
+`seo-aeo-planning` skill before scoping user-facing routes. Public routes need
+title/description, canonical, sitemap/llms.txt, truthful schema, answer-first
+content, and verification; private/unknown routes get noindex and no discovery
+entries. Use the same behavior for the user application's dev and prd
+deployments — no app-level SEO environment branch and no dev login gate. This
+CLI planner can create the story, but the project template owns the mechanism;
+do not invent a second metadata system or hand-edit generated files.
+
 ## Storage Boundary
 
 Storage planning requires the opencode plugin's core-service/A2A tools
@@ -231,7 +243,7 @@ forloop file list --sprint 14 --output json --non-interactive | jq '.[].original
 
 ### 0) Session Start — Load Context (ALWAYS FIRST)
 
-Load skills: `tech-stack-default` → `forloop-context`
+Load skills: `tech-stack-default` → `security-planning` → `seo-aeo-planning` → `forloop-context`
 
 1. Read `~/.forloop/manifest.json` for active space
 2. **Sync from S3:**

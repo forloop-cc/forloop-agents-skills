@@ -191,6 +191,7 @@ Rules for payloads:
 
 - `story-points` - Full estimation framework
 - `story-creation` - For suggesting splits
+- `security-planning` - Required for any story that touches identity, private data, admin, files, payments, agents, webhooks, or external URLs; estimate the negative-test work explicitly.
 
 ## Example Interactions
 

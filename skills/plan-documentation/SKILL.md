@@ -139,6 +139,13 @@ Ask: "Found existing plan. Update or create new?"
    For each data screen, what are the loading, empty, and error states?
    Which template routes (/, /health, /users, /checkout, /success, /pricing, /auth/forloop/*, /admin, /admin/:resourceKey) are in scope, out-of-scope, or still need a story?
    How should the app be grouped into flows for preview and story breakdown?
+
+8. Public Discoverability (load seo-aeo-planning)
+   Which routes are public vs private?
+   What is the canonical deployment origin for each app environment?
+   What should the title, description, and direct 40-80 word answer be for each public page?
+   Which facts (price, limit, date, integration) can be stated publicly?
+   Is the page-root HTML enough, or does it need platform prerender for route-specific HTML?
 ```
 
 ### Step 3: Summarize Requirements
@@ -250,6 +257,43 @@ active: true
 ### Non-Functional Requirements
 1. {Performance requirement}
 2. {Security requirement}
+
+## Security Baseline
+
+(Required for every user-app plan. Load `security-planning`; do not leave this section empty or write "security later".)
+
+| Area | Classification | Required control | Story | Verification |
+|------|----------------|------------------|-------|--------------|
+| Data | {public/internal/personal/financial/credential} | {minimize/encrypt/no-log/retention} | #{id} | {negative test or live check} |
+| Identity | {anonymous/user/owner/admin/app/agent} | {ForLoop login/admin separation/session policy} | #{id} | {401/403/IDOR tests} |
+| Authorization | {object/tenant/admin} | {deny by default + object-level scope} | #{id} | {foreign id -> 404} |
+| Input | {body/query/path/file/url/webhook} | {schema + bounds + allow-list} | #{id} | {invalid/oversize cases} |
+| Secrets | {none/platform/app} | {SSM/panel, server-only, rotation} | #{id} | {no-secret-in-log test} |
+| Outbound | {none/user URL/webhook/core service} | {HTTPS allow-list, SSRF block, HMAC} | #{id} | {SSRF/replay tests} |
+| Browser | {public/private/admin/embedded form} | {CSP, CORS, frame-ancestors, no-store} | #{id} | {header checks} |
+| Abuse | {auth/expensive/write} | {rate limit/quota/idempotency/spend cap} | #{id} | {429/402 cases} |
+| Logging | {none/personal/financial} | {ids only; redact tokens/bodies/PII} | #{id} | {redaction test} |
+| Supply chain | {none/new package} | {lockfile, audit, image scan} | #{id} | {CI evidence} |
+
+- **Trust boundaries:** {browser → API; API → data; API → core service; API → external; agent → app}
+- **Explicit exceptions:** {none, or control + reason + approver/date}
+
+## Public Discoverability
+
+(Required for every user-app plan. Load `seo-aeo-planning`; classify every route and record the noindex decision for private/unknown routes.)
+
+| Route | Class | Title / description | Discovery assets | Verification |
+|-------|-------|---------------------|------------------|--------------|
+| `/` | public | {title / description} | sitemap + llms.txt | built output + deployed raw HTML |
+| `/pricing` | public | {title / description} | sitemap + llms.txt | built output + deployed raw HTML |
+| `/users` | private | noindex | excluded + robots Disallow | noindex + access check |
+| `/admin/*` | private | noindex | excluded + robots Disallow | noindex + access check |
+
+- **Canonical origin:** {deployment origin or explicit custom-domain rule}
+- **App environments:** dev and prd use the same behavior; no env-specific SEO code or login gate.
+- **Content answer:** {question + direct 40-80 word answer per public page}
+- **Structured data:** {truthful WebSite / Organization / page facts}
+- **SPA limitation:** {root-shell only; route-specific initial HTML needs platform prerender}
 
 ## Timeline
 
