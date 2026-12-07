@@ -107,7 +107,23 @@ For each viable candidate, present:
 - **Data flow** — what data leaves the app, where it goes, and what comes back
 - **What it replaces** — the code or infrastructure the app no longer needs to build
 
-### 4b. Check the app wallet before build (paid services)
+### 4b. Decide who pays and whether the owner adds a user gate
+
+Every paid core service debits the **APP wallet**, never the end user's wallet.
+Before writing the brief, record the owner's decision:
+
+- **Owner absorbs usage:** no app-side user gate; the app wallet and its spend
+  cap are the hard stop.
+- **Users pay:** the app needs its own per-user gate and a FLC commerce product
+  (buyer USER wallet -> app APP wallet). Load `flc-commerce-planning`; the
+  developer loads `flc-commerce-integration`.
+
+The planner must state this decision in the brief. Do not silently rely on a
+core-service daily cap for user fairness: those caps are app-level and one user
+can exhaust them for everyone. A core-service daily cap is not a substitute for
+an owner-chosen user gate.
+
+### 4c. Check the app wallet before build (paid services)
 
 A paid service debits the app wallet (`APP:<sprint publicId>`), not the user's
 personal wallet. Before writing the brief or dispatching the Developer, call:

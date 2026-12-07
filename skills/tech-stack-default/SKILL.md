@@ -324,7 +324,7 @@ Rules:
 - Lambda execution role with CloudWatch Logs and DynamoDB access policies
 - Role naming: `fl-{tenant}-{project}-{env}-lambda-role`
 - ECR permissions: `ecr:*` on `arn:aws:ecr:*:*:repository/fl-*` (create, push, pull, lifecycle)
-- Tenant deploy role (StackSet): includes ECR repo management and image push/pull permissions
+- Tenant deploy role (StackSet): includes ECR repo management, image push/pull permissions, and SQS queue management for the optional background-jobs profile
 
 ## Available AWS Services
 
@@ -334,15 +334,16 @@ ForLoop projects have access to a **curated set of AWS services**. The tenant de
 
 | Service | Capabilities | Resource Scope |
 |---------|-------------|----------------|
-| **S3** | Read/write/delete objects, list buckets | `fl-*` buckets |
-| **CloudFront** | Create invalidations, read distribution config | Pre-provisioned distribution |
+| **S3** | Read/write/delete objects and list/deal with app buckets | `fl-*` buckets only |
+| **CloudFront** | Baseline distribution; invalidate/read config during app deploys | Pre-provisioned distribution |
 | **Lambda** | Create/update/delete functions, manage permissions, tags | `fl-*` functions only |
 | **DynamoDB** | Create/update/delete tables, manage backups, TTL | `fl-*` tables only |
 | **API Gateway v2** | Manage integrations and routes on existing HTTP APIs | Existing APIs only |
-| **CloudWatch Logs** | Create/delete log groups, set retention, tags | All log groups |
-| **SSM Parameter Store** | Create/read/delete parameters (SecureString, String) | `fl-*` parameters only |
+| **CloudWatch Logs** | Create/manage app Lambda and API log groups | `/aws/lambda/fl-*`, `/aws/apigateway/fl-*` |
+| **SSM Parameter Store** | Tenant deploy role reads runtime secrets under `/forloop/*`; the app Lambda reads only its own runtime parameters | No app-side `ssm:PutParameter` / broad parameter access |
 | **IAM** | Create/manage Lambda execution roles | `fl-*-lambda-role` only |
 | **ECR** | Create/delete repositories, push/pull images, lifecycle policies | `fl-*` repositories only |
+| **SQS (optional)** | Create/delete a background-jobs queue + DLQ, set redrive/retention/encryption | `fl-*` queues only; opt-in, default off |
 
 ### Available (Baseline — Pre-Provisioned by Control Plane)
 
@@ -365,7 +366,7 @@ Do NOT plan stories requiring these services — they are **not** available to t
 |---------|--------|
 | VPC, EC2, ECS, EKS | Serverless-only platform |
 | RDS, ElastiCache | Use DynamoDB |
-| SNS, SQS, EventBridge, Step Functions | Use Lambda direct invocation |
+| SNS, EventBridge, Step Functions | Use Lambda direct invocation or the optional SQS background-jobs queue |
 | KMS | SSM uses AWS-managed encryption |
 | SES, SNS | Not provisioned |
 | S3 bucket creation | Buckets are pre-provisioned by baseline |
@@ -375,7 +376,18 @@ Do NOT plan stories requiring these services — they are **not** available to t
 
 ### Planning Rule
 
-**When planning backend or infrastructure stories, only use services from the "Available" list.** If a user requests functionality that requires an unavailable service, suggest an alternative using available services (e.g., DynamoDB Streams instead of SQS, SSM instead of KMS for secrets, Lambda direct invocation instead of Step Functions).
+**When planning backend or infrastructure stories, only use services from the "Available" list.** If a user requests functionality that requires an unavailable service, suggest an alternative using available services (SSM instead of KMS for secrets, Lambda direct invocation instead of Step Functions).
+
+### Optional background jobs (SQS)
+
+SQS is now an **explicit app opt-in**, not part of the default stack:
+
+- `ENABLE_BACKGROUND_JOBS=true` creates `fl-{tenant}-{project}-{env}-jobs` and a DLQ.
+- Default is off; do not assume a queue exists.
+- It remains a **single Lambda**; no worker Lambda is created.
+- The template creates the queue, DLQ, and Lambda send/receive IAM permissions, but no event-source mapping. The consumer wiring is app-owned and is not included automatically.
+- A queue is appropriate for async work/retries. For timed schedules, still prefer the ForLoop Scheduler core service.
+- Never plan execution that depends on a browser tab staying open. Long-running work must be driven server-side; the browser may poll/push only for UI status.
 
 ## Admin Panel Standard
 
@@ -448,6 +460,7 @@ resource decision checklist and story templates.
 | ECR repository | `fl-{account-id}-{tenant}-{project}` |
 | S3 bucket (frontend) | `fl-{account-id}-{tenant}-frontend-{env}` |
 | IAM role | `fl-{tenant}-{project}-{env}-lambda-role` |
+| SQS jobs queue (optional) | `fl-{tenant}-{project}-{env}-jobs` (+ `-jobs-dlq`) |
 
 ## CI/CD
 
@@ -464,8 +477,8 @@ resource decision checklist and story templates.
 
 The only GitHub-stored values are the **dev-only E2E story fixtures** (host
 session token, Scheduler signing secret, two meeting ids) plus optional app
-variables (Realtime wiring, Stripe price fallbacks). None are deploy
-credentials; missing fixtures make live assertions self-skip.
+variables (Realtime wiring, Stripe price fallbacks, `ENABLE_BACKGROUND_JOBS`).
+None are deploy credentials; missing fixtures make live assertions self-skip.
 
 ### Deploy Pipeline
 
@@ -836,7 +849,9 @@ Some features require coordination across agents:
 | Suggest zip-based Lambda deployment | Use Docker container images via ECR |
 | Propose GitHub Actions without OIDC | Use OIDC → IAM role assumption |
 | Suggest manual AWS console changes | Use Terraform for all infrastructure |
-| Plan VPC, EC2, ECS, EKS, RDS, SNS, SQS, Step Functions | Use only available services (see Available AWS Services section) |
+| Plan VPC, EC2, ECS, EKS, RDS, SNS, EventBridge, Step Functions | Use only available services (see Available AWS Services section) |
+| Assume SQS is enabled by default or plan a queue without opting in | Set `ENABLE_BACKGROUND_JOBS=true` and plan the queue/DLQ explicitly |
+| Keep a browser tab open to keep a long-running job alive | Drive work server-side (Scheduler/SQS) and use browser polling only for UI status |
 | Plan S3 bucket or API Gateway creation | Use pre-provisioned baseline resources |
 | Try to fix CORS by editing API Gateway config | Enable/configure CORS in the app (`app.use(cors())`, `CORS_ORIGINS` env) — the app owns ACAO |
 | Plan Route53 or ACM changes | DNS and certs are managed by Control Plane |

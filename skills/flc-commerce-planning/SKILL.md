@@ -38,6 +38,21 @@ This is a **planning-only** skill. Do not write application code, enable
 commerce, accept seller terms, create products, or move money. The developer
 agent uses `flc-commerce-integration` to implement the stories you create.
 
+
+## Normal cloud path vs internal local bypass
+
+Normal user-app development is entirely cloud-side: the Planner agent creates
+stories and dispatches them to the Developer/Tester/DevOps agents in ECS. Those
+agents commit to the app repo; the owner deploys through GitHub Actions, which
+ingests the manifest. The app owner does not run local deploy scripts.
+
+The internal owner (ForLoop maintainer) can clone the repo and run
+`scripts/deploy-backend.sh` / `scripts/deploy-frontend.sh` locally. That is a
+break-glass bypass: it skips platform bookkeeping such as manifest ingest and
+deployment records. Do not plan a local deploy as the delivery path for a user
+app; acceptance must use the cloud CI path, or an explicit manifest sync
+followed by stored-version verification.
+
 ## What I do
 
 I turn an “app sells products for FLC” request into a plan with four separate
@@ -111,6 +126,11 @@ guesses around it.
    `https://api.sys.forloop.cc/<dev|prd>/<project>`. Never use the production
    host for a dev-flEnv app.
    `endpoint` is a path on the app’s own verified origin, never a full URL.
+   A block in the working tree is not live. The platform validates its stored
+   deploy-time manifest; local app deploy scripts do not ingest it. The manifest
+   must be committed and deployed through GitHub Actions (or explicitly synced)
+   before commerce enablement. A `409 app_origin_unavailable` /
+   `commerce_manifest_missing` means the stored manifest is stale.
 4. **Buyers can sign in with ForLoop.** The app uses the template ForLoop Login
    flow and its backend knows the buyer’s ForLoop user id. If not, plan ForLoop
    Login first; the purchase flow must never accept a payer id from the browser.
@@ -140,6 +160,24 @@ answers before writing stories.
 | What is the fulfillment path? | Default `/api/commerce/fulfillment`. It must be a path on the app’s verified origin. |
 | Is the app personal or organization-owned? | Enablement and withdrawal are owner-only, including org-owned apps. |
 | Is this dev only for now? | Prd requires explicit approval after dev E2E and security validation. |
+
+## Paid usage and daily free allowances
+
+Core services charge the **APP wallet**, not the end user. If the owner wants
+users to pay for usage, plan an app-owned gate around the core-service call:
+
+- v1 commerce is **one-time, quantity one**. Sell a prepaid **credit/pass**
+  product; do not describe automatic per-request USER-wallet debit or metered
+  subscriptions — neither exists in v1.
+- The app may grant a **free allowance** (for example, one free research per
+  user per UTC day) and require an available purchased credit after that.
+- Consume a credit only when the work reaches its completed state; release the
+  reservation on failure/cancel. A credit purchase is money moved USER -> APP;
+  an unspent or failed-use credit remains app-owned and must be handled by the
+  app's entitlement/credit record.
+- State the owner decision explicitly: owner absorbs usage (no user gate), or
+  app charges users (gate + product). A core-service daily cap is app-level and
+  must not be presented as per-user fairness.
 
 ## Choose the rail per product
 
@@ -262,7 +300,8 @@ starting estimates; adjust with `story-points`.
 6. **Add tests and publish the manifest `commerce` block** — developer/tester.
    Acceptance: product, purchase, fulfillment, refund, idempotency, signature
    rejection, entitlement gate, and frontend state tests pass; the manifest
-   validates and deploys; the dev canary E2E passes.
+   validates, is committed, and is ingested by the deploy (verified in
+   `SprintDeployment`/`A2ASprint`); the dev canary E2E passes.
 
 Do not create a story for “create products in the platform catalog.” No such
 catalog exists.

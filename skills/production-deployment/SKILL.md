@@ -124,7 +124,7 @@ credentials, or `floop_` tokens** in GitHub.
 | Stripe publishable key, Realtime connection/base/contract | Broker |
 | Broker URL (`serverLambdaApi`) | `forloop.json` (preferred); `SERVER_LAMBDA_URL*` repo vars are fallback only |
 | Dev-only E2E story fixtures | **Stored exceptions:** `E2E_STORY170_HOST_AUTH_TOKEN` (secret), `E2E_SCHEDULER_SIGNING_SECRET` (secret), the two meeting-id vars |
-| Optional app vars | `STRIPE_PRICE_*` (frontend fallback), `FORLOOP_REALTIME_*` / `APP_ORIGIN` (only when Realtime is connected), `SCHEDULER_ENDPOINT_ID` / `SCHEDULER_SIGNING_SECRET_PARAMETER_NAME` (Scheduler wiring) — not deploy credentials |
+| Optional app vars | `STRIPE_PRICE_*` (frontend fallback), `FORLOOP_REALTIME_*` / `APP_ORIGIN` (only when Realtime is connected), `SCHEDULER_ENDPOINT_ID` / `SCHEDULER_SIGNING_SECRET_PARAMETER_NAME` (Scheduler wiring), `ENABLE_BACKGROUND_JOBS` (optional SQS queue + DLQ; off unless `true`) — not deploy credentials |
 
 The two secrets are **test fixtures, not deploy credentials**. The host token is
 a user session for the fixture host; the Scheduler secret is the app endpoint's

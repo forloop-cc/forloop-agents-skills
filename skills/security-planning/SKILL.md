@@ -147,6 +147,21 @@ that implements it and the evidence that proves it.
 - Bound response size and timeout. Never return the raw upstream body to the
   browser without validation.
 
+### 4b. Background jobs and queues
+
+- Prefer the ForLoop Scheduler core service for timed work. The optional SQS
+  queue is for asynchronous queued work and is **off by default**
+  (`ENABLE_BACKGROUND_JOBS=true`).
+- The queue creates a DLQ and Lambda send/receive permissions, but no
+  event-source mapping. The app owns the consumer wiring and must prove it.
+- Never put credentials, session tokens, raw personal data, or privileged
+  commands in queue messages. Store a reference/id and re-resolve authorization
+  in the consumer.
+- Consumers must be idempotent, bounded, retry-safe, and DLQ-aware; do not trust
+  message contents as identity or authorization.
+- Long-running work must be server-driven. A browser tab closing must not stop
+  the job; browser polling is only for UI status.
+
 ### 5. Secrets and credentials
 
 - Secrets live in the platform Secrets panel/SSM, never in source, stories,

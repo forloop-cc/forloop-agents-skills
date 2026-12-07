@@ -198,8 +198,10 @@ Rules:
 - Failed, canceled, timed-out, and executor-lost runs release billing and are free.
 - Prefer polling as the guaranteed path. SSE is optional and deployment-gated; a stream
   ticket exposes text/status only, never tool arguments/results.
-- Do not hold a Lambda request open for the whole run; use a short browser-driven
-  `/advance`/poll route.
+- Do not hold a Lambda request open for the whole run. The run must be advanced by a
+  server-owned trigger (ForLoop Scheduler, the optional SQS background-jobs queue, or a
+  platform worker), not by a browser tab. The browser may poll app status or receive
+  realtime updates for UX only; closing the page must not stop the run.
 
 ## 7. Skills
 
